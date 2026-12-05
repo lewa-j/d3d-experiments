@@ -125,10 +125,55 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	return DefWindowProc(hWnd, uMsg, wParam, lParam);
 }
 
-struct vert_t {
+struct vertTL_t {
 	float x, y, z, rhw;
 	D3DCOLOR color;
 };
+const DWORD fvf_vertTL = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
+
+struct vertL_t {
+	float x, y, z;
+	D3DCOLOR color;
+};
+const DWORD fvf_vertL = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+
+vertTL_t vertsTL[3] = {
+{ 150, 50, 0.1, 1, 0xFFFF0000 },
+{ 250, 250, 0.1, 1, 0xFF00FF00 },
+{ 50, 250, 0.1, 1, 0xFF0000FF }
+};
+
+vertL_t vertsL[3] = {
+{ 0, 0.5f, 0.1f, 0xFFFF0000 },
+{ 0.5f, -0.5f, 0.1f, 0xFF00FF00 },
+{ -0.5f, -0.5f, 0.1f, 0xFF0000FF },
+};
+
+void render(IDirect3DDevice9 *d3dd, int frame)
+{
+
+	float ct = cos(frame * 0.02f) * 1.5;
+	float st = sin(frame * 0.02f) * 1.5;
+	D3DMATRIX mtxWorld = {
+		ct,st,0,0,
+		-st,ct,0,0,
+		0,0,1,0,
+		0,0,0,1
+	};
+
+	d3dd->SetTransform(D3DTS_WORLD, &mtxWorld);
+
+	d3dd->Clear(0, nullptr, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 64), 1, 0);
+	d3dd->BeginScene();
+
+	d3dd->SetFVF(fvf_vertTL);
+	d3dd->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, vertsTL, sizeof(vertTL_t));
+
+	d3dd->SetFVF(fvf_vertL);
+	d3dd->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, vertsL, sizeof(vertL_t));
+
+	d3dd->EndScene();
+}
 
 int main()
 {
@@ -180,18 +225,13 @@ int main()
 	Log("PRESENT_PARAMETERS %dx%d fmt %d count %d\n", present.BackBufferWidth, present.BackBufferHeight,
 		present.BackBufferFormat, present.BackBufferCount);
 
-	const DWORD fvf_vert = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
-	vert_t verts[6] = {
-	{ 150, 50, 0.1, 1, 0xFFFF0000 },
-	{ 250, 250, 0.1, 1, 0xFF00FF00 },
-	{ 50, 250, 0.1, 1, 0xFF0000FF }
-	};
+	//d3dd->SetRenderState(D3DRS_LIGHTING, FALSE);
+	d3dd->SetRenderState(D3DRS_AMBIENTMATERIALSOURCE, D3DMCS_COLOR1);
+	d3dd->SetRenderState(D3DRS_AMBIENT, D3DCOLOR_RGBA(255,255,255,255));
 
-	d3dd->Clear(0, nullptr, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 64), 1, 0);
-	d3dd->BeginScene();
-	d3dd->SetFVF(fvf_vert);
-	d3dd->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, verts, sizeof(vert_t));
-	d3dd->EndScene();
+	int frame = 0;
+
+	render(d3dd, frame);
 	r = d3dd->Present(nullptr, nullptr, nullptr, nullptr);
 	Log("%d Present\n", r);
 
@@ -209,7 +249,11 @@ int main()
 		if (GetAsyncKeyState(VK_ESCAPE))
 			break;
 		
-		//r = d3dd->Present(nullptr, nullptr, nullptr, nullptr);
+		render(d3dd, frame);
+		r = d3dd->Present(nullptr, nullptr, nullptr, nullptr);
+		if (r != D3D_OK)
+			break;
+		frame++;
 	}
 
 	int c = d3dd->Release();
