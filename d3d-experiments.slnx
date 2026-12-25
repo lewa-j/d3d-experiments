@@ -18,6 +18,7 @@
     </Project>
   </Folder>
   <Project Path="dx10_test/dx10_test.vcxproj" Id="cdd05a2d-03e8-46f6-8dd7-c57d47404831" />
+  <Project Path="dx11_test/dx11_test.vcxproj" Id="fa318f9b-ca80-40a8-a281-3cc7231296d6" />
   <Project Path="dx2_test/dx2_test.vcxproj" Id="de6db48d-16da-4c55-ab9a-bb43e9b396ae">
     <Platform Project="Win32" />
   </Project>
