@@ -164,7 +164,7 @@ static const float4 positions[3] =
 float4 main(uint vertexId : SV_VertexID) : SV_POSITION
 {
 	if (vertexId >= 0 && vertexId <= 2)
-        return positions[vertexId];
+		return positions[vertexId];
 	return float4(0.0f, 0.0f, 0.0f, 1.0f);
 }
 )";
@@ -198,7 +198,7 @@ float4 main() : SV_Target
 	Log("%d CreatePixelShader %p\n", r, pixelShader);
 	psBlob->Release();
 
-	float color[4] = { 0,0.8,0,0.9 };
+	float color[4] = { 0,0.8f,0,0.9f };
 	d3dd->ClearRenderTargetView(renderTarget, color);
 	
 	d3dd->VSSetShader(vertexShader);

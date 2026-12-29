@@ -1,6 +1,7 @@
 
 #include <stdio.h>
 #include <d3d11.h>
+#include <d3dcompiler.h>
 
 #define Log printf
 
@@ -85,8 +86,63 @@ int main(int argc, const char **argv)
 	if (!renderTarget)
 		return -1;
 
-	float color[4] = { 0,0.8,0,0.9 };
+	const char *vsSrc = R"(
+static const float4 positions[3] = 
+{
+	float4(0.0, 0.5, 0.5, 1.0),
+	float4(0.5, -0.5, 0.5, 1.0),
+	float4(-0.5, -0.5, 0.5, 1.0)
+};
+
+float4 main(uint vertexId : SV_VertexID) : SV_POSITION
+{
+	if (vertexId >= 0 && vertexId <= 2)
+		return positions[vertexId];
+	return float4(0.0f, 0.0f, 0.0f, 1.0f);
+}
+)";
+	ID3DBlob *shaderErrors = nullptr;
+	ID3DBlob *vsBlob = nullptr;
+	r = D3DCompile(vsSrc, strlen(vsSrc), nullptr, nullptr, nullptr, "main", "vs_4_0", 0, 0, &vsBlob, &shaderErrors);
+	Log("%d D3DCompile(vs) shader %p errors %p\n", r, vsBlob, shaderErrors);
+	if (FAILED(r))
+		return -1;
+
+	ID3D11VertexShader *vertexShader = nullptr;
+	r = d3dd->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &vertexShader);
+	Log("%d CreateVertexShader %p\n", r, vertexShader);
+	vsBlob->Release();
+
+	const char *psSrc = R"(
+float4 main() : SV_Target
+{
+	return float4(0.0f, 1.0f, 1.0f, 1.0f);
+}
+)";
+
+	ID3DBlob *psBlob = nullptr;
+	r = D3DCompile(psSrc, strlen(psSrc), nullptr, nullptr, nullptr, "main", "ps_4_0", 0, 0, &psBlob, &shaderErrors);
+	Log("%d D3DCompile(ps) shader %p errors %p\n", r, psBlob, shaderErrors);
+	if (FAILED(r))
+		return -1;
+
+	ID3D11PixelShader *pixelShader = nullptr;
+	r = d3dd->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &pixelShader);
+	Log("%d CreatePixelShader %p\n", r, pixelShader);
+	psBlob->Release();
+
+	immCtx->OMSetRenderTargets(1, &renderTarget, nullptr);
+
+	D3D11_VIEWPORT viewport{ 0, 0, (float)winWidth, (float)winHeight, 0, 1 };
+	immCtx->RSSetViewports(1, &viewport);
+
+	float color[4] = { 0,0.8f,0,0.9f };
 	immCtx->ClearRenderTargetView(renderTarget, color);
+
+	immCtx->VSSetShader(vertexShader, nullptr, 0);
+	immCtx->PSSetShader(pixelShader, nullptr, 0);
+	immCtx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	immCtx->Draw(3, 0);
 
 	r = swapchain->Present(0, 0);
 	Log("%d IDXGISwapChain::Present\n", r);
